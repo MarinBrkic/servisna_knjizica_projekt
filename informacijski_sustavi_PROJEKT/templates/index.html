@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="hr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digitalna Servisna Knjižica</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+    <div id="obavijest-kontejner" class="position-fixed top-0 end-0 p-3" style="z-index: 1055;"></div>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">🚗 Servisna Knjižica</a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#glavnaNavigacija"
+                aria-controls="glavnaNavigacija" aria-expanded="false" aria-label="Prebaci navigaciju">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="glavnaNavigacija">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Početna (Sva Vozila)</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2>Moja Vozila</h2>
+            <button class="btn btn-success" onclick="otvoriNovoVozilo()">+ Unesi Vozilo</button>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Broj Šasije</th>
+                            <th>Naziv</th>
+                            <th>Model</th>
+                            <th>Godište</th>
+                            <th>Kilometraža</th>
+                            <th>Akcije</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for vozilo in vozila %}
+                        <tr>
+                            <td>{{ vozilo.broj_sasije }}</td>
+                            <td>{{ vozilo.naziv }}</td>
+                            <td>{{ vozilo.model }}</td>
+                            <td>{{ vozilo.godiste }}</td>
+                            <td>{{ vozilo.kilometraza }} km</td>
+                            <td>
+                                <a href="/vozila/{{ vozilo.broj_sasije }}/servisi"
+                                    class="btn btn-sm btn-info text-white">Servisi</a>
+                                <button class="btn btn-sm btn-warning"
+                                    onclick="otvoriUrediVozilo('{{ vozilo.broj_sasije }}', '{{ vozilo.naziv }}', '{{ vozilo.model }}', '{{ vozilo.godiste }}', '{{ vozilo.kilometraza }}')">Uredi</button>
+                                <button class="btn btn-sm btn-danger"
+                                    onclick="obrisiVozilo('{{ vozilo.broj_sasije }}')">Briši</button>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">Nemate uneseno nijedno vozilo. Kliknite na "+
+                                Unesi Vozilo" da započnete!</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="voziloModal" tabindex="-1" aria-labelledby="voziloModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="voziloModalLabel">Podaci o vozilu</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="voziloForma">
+                        <div class="mb-3">
+                            <label for="brojSasije" class="form-label">Broj Šasije (VIN)</label>
+                            <input type="text" class="form-control" id="brojSasije" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="nazivVozila" class="form-label">Naziv (npr. Moj Auto)</label>
+                            <input type="text" class="form-control" id="nazivVozila" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="modelVozila" class="form-label">Model</label>
+                            <input type="text" class="form-control" id="modelVozila" required>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="godisteVozila" class="form-label">Godište</label>
+                                <input type="number" class="form-control" id="godisteVozila" min="1900" max="2026"
+                                    required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="kilometrazaVozila" class="form-label">Kilometraža</label>
+                                <input type="number" class="form-control" id="kilometrazaVozila" min="0" required>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Odustani</button>
+                    <button type="button" class="btn btn-primary" onclick="spremiVozilo()">Spremi vozilo</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="servisModal" tabindex="-1" aria-labelledby="servisModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="servisModalLabel">Evidencija Servisa</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="servisForma">
+                        <input type="hidden" id="servisBrojSasije">
+
+                        <div class="mb-3">
+                            <label for="datumServisa" class="form-label">Datum</label>
+                            <input type="date" class="form-control" id="datumServisa" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="opisServisa" class="form-label">Opis (što je rađeno)</label>
+                            <textarea class="form-control" id="opisServisa" rows="3" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="kilometrazaServis" class="form-label">Kilometraža prilikom servisa</label>
+                            <input type="number" class="form-control" id="kilometrazaServis" min="0" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Odustani</button>
+                    <button type="button" class="btn btn-success" onclick="spremiServis()">Spremi servis</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="modal fade" id="brisanjeModal" tabindex="-1" aria-labelledby="brisanjeModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title text-danger" id="brisanjeModalLabel">Potvrda brisanja</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zatvori"></button>
+                </div>
+                <div class="modal-body">
+                    Jeste li sigurni da želite trajno obrisati ovo vozilo i sve njegove servise? Ova akcija se ne može
+                    poništiti.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Odustani</button>
+                    <button type="button" class="btn btn-danger" onclick="izvrsiBrisanje()">Obriši vozilo</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Funkcija za prikaz modernih Bootstrap obavijesti
+        function prikaziObavijest(poruka, tip) {
+            const kontejner = document.getElementById('obavijest-kontejner');
+            // 'tip' može biti 'success' (zeleno) ili 'danger' (crveno)
+            kontejner.innerHTML = `
+                <div class="alert alert-${tip} alert-dismissible fade show shadow" role="alert">
+                    ${poruka}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Zatvori"></button>
+                </div>
+            `;
+        }
+        // Varijabla u kojoj čuvamo informaciju uređujemo li vozilo ili ne
+        let editModSasija = null;
+        let sasijaZaBrisanje = null;
+
+        // 1. Funkcija za otvaranje modala za NOVO vozilo
+        function otvoriNovoVozilo() {
+            editModSasija = null; // Znamo da je novo
+            document.getElementById('voziloForma').reset(); // Čistimo polja
+            document.getElementById('brojSasije').disabled = false; // Dozvoljavamo upis šasije
+
+            let modal = new bootstrap.Modal(document.getElementById('voziloModal'));
+            modal.show();
+        }
+
+        // 2. Funkcija za otvaranje modala za UREĐIVANJE postojećeg vozila
+        function otvoriUrediVozilo(sasija, naziv, model, godiste, kilometraza) {
+            editModSasija = sasija; // Zapisujemo koju šasiju uređujemo
+
+            // Punimo polja u modalu starim podacima
+            document.getElementById('brojSasije').value = sasija;
+            document.getElementById('brojSasije').disabled = true; // ZABRANJUJEMO izmjenu primarnog ključa!
+            document.getElementById('nazivVozila').value = naziv;
+            document.getElementById('modelVozila').value = model;
+            document.getElementById('godisteVozila').value = godiste;
+            document.getElementById('kilometrazaVozila').value = kilometraza;
+
+            let modal = new bootstrap.Modal(document.getElementById('voziloModal'));
+            modal.show();
+        }
+
+        // 3. Glavna funkcija za SPREMANJE (odlučuje je li POST ili PUT)
+        function spremiVozilo() {
+            const podaci = {
+                broj_sasije: document.getElementById('brojSasije').value,
+                naziv: document.getElementById('nazivVozila').value,
+                model: document.getElementById('modelVozila').value,
+                godiste: document.getElementById('godisteVozila').value,
+                kilometraza: document.getElementById('kilometrazaVozila').value
+            };
+
+            // Ako 'editModSasija' ima vrijednost, radimo UPDATE (PUT). Ako nema, radimo DODAVANJE (POST).
+            let url = editModSasija ? '/api/vozila/' + editModSasija : '/api/vozila';
+            let metoda = editModSasija ? 'PUT' : 'POST';
+
+            fetch(url, {
+                method: metoda,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(podaci)
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.poruka) {
+                        prikaziObavijest(data.poruka, 'success'); // Lijepa zelena poruka
+                        // Čekamo 1.5 sekundu prije osvježavanja da korisnik vidi poruku
+                        setTimeout(() => { location.reload(); }, 1500);
+                    } else {
+                        prikaziObavijest("Greška: " + data.greska, 'danger'); // Lijepa crvena poruka
+                    }
+                })
+                .catch(error => console.error("Greška:", error));
+        }
+
+        // 4. Funkcija za BRISANJE vozila
+        // 4. Funkcija koja samo OTVARA modal za potvrdu brisanja
+        function obrisiVozilo(sasija) {
+            sasijaZaBrisanje = sasija; // Pamtimo koju šasiju želimo obrisati
+            let modal = new bootstrap.Modal(document.getElementById('brisanjeModal'));
+            modal.show();
+        }
+
+        // 5. Funkcija koja STVARNO šalje zahtjev za brisanje (poziva se iz modala)
+        function izvrsiBrisanje() {
+            if (!sasijaZaBrisanje) return;
+
+            fetch('/api/vozila/' + sasijaZaBrisanje, {
+                method: 'DELETE'
+            })
+                .then(response => response.json())
+                .then(data => {
+                    // Prvo zatvorimo modal za brisanje
+                    let modalEl = document.getElementById('brisanjeModal');
+                    let modal = bootstrap.Modal.getInstance(modalEl);
+                    modal.hide();
+
+                    if (data.poruka) {
+                        prikaziObavijest(data.poruka, 'success');
+                        setTimeout(() => { location.reload(); }, 1500);
+                    } else {
+                        prikaziObavijest("Greška: " + data.greska, 'danger');
+                    }
+                })
+                .catch(error => console.error("Greška:", error));
+        }
+    </script>
+</body>
+
+</html>
